@@ -25,4 +25,14 @@ jobs:
       - name: Check deployment probe syntax
         run: |
           bash -n scripts/check-dev.sh
+          bash -n scripts/fetch-release-model.sh
           python3 -m py_compile scripts/probe_worker.py
+      - name: Validate release pins and render the VM configuration
+        run: |
+          set -euo pipefail
+          for manifest in releases/dev/*.json; do
+            python3 scripts/release.py tfvars "$manifest" | jq -e '.workload_digests | length == 3'
+            python3 scripts/release.py vm-env "$manifest" --registry registrytest > "$RUNNER_TEMP/vm.env"
+            ENTRA_TENANT_ID=test ENTRA_AUDIENCE=test PRIVATE_BIND_IP=10.84.2.4 TLS_DIR=/test/tls MODEL_DIR=/test/model \
+              docker compose --env-file "$RUNNER_TEMP/vm.env" -f releases/compose.gateway.yml config --quiet
+          done

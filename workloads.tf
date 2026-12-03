@@ -14,9 +14,12 @@ locals {
     JOB_CONTAINER         = "supervisor"
   })
   supervisor_env = merge(local.shared_env, {
-    AZURE_CLIENT_ID = azurerm_user_assigned_identity.workload["supervisor"].client_id
-    INFERENCE_URL   = "https://${local.gateway_host}:8443"
-    INFERENCE_SCOPE = "${azuread_application_identifier_uri.resource["gateway"].identifier_uri}/.default"
+    REPORTING_LANGSMITH_ENABLED = tostring(var.enable_langsmith)
+    LANGSMITH_PROJECT           = "reporting-system-dev"
+    LANGSMITH_TRACING           = "false"
+    AZURE_CLIENT_ID             = azurerm_user_assigned_identity.workload["supervisor"].client_id
+    INFERENCE_URL               = "https://${local.gateway_host}:8443"
+    INFERENCE_SCOPE             = "${azuread_application_identifier_uri.resource["gateway"].identifier_uri}/.default"
   })
 }
 resource "azurerm_container_app_job" "supervisor" {
@@ -45,6 +48,14 @@ resource "azurerm_container_app_job" "supervisor" {
     identity            = azurerm_user_assigned_identity.workload["supervisor"].id
     key_vault_secret_id = "${azurerm_key_vault.dev.vault_uri}secrets/mongodb-supervisor-uri"
   }
+  dynamic "secret" {
+    for_each = var.enable_langsmith ? [1] : []
+    content {
+      name                = "langsmith"
+      identity            = azurerm_user_assigned_identity.workload["supervisor"].id
+      key_vault_secret_id = "${azurerm_key_vault.dev.vault_uri}secrets/langsmith-api-key"
+    }
+  }
   template {
     container {
       name   = "supervisor"
@@ -56,6 +67,13 @@ resource "azurerm_container_app_job" "supervisor" {
         secret_name = "mongodb"
       }
       dynamic "env" {
+        for_each = var.enable_langsmith ? [1] : []
+        content {
+          name        = "LANGSMITH_API_KEY"
+          secret_name = "langsmith"
+        }
+      }
+      dynamic "env" {
         for_each = local.supervisor_env
         content {
           name  = env.key
@@ -64,7 +82,7 @@ resource "azurerm_container_app_job" "supervisor" {
       }
     }
   }
-  depends_on = [azurerm_role_assignment.pull, azurerm_role_assignment.mongo_secret, azurerm_role_assignment.blob, azuread_app_role_assignment.invoke, azurerm_private_dns_zone_virtual_network_link.dev, azurerm_private_endpoint.service]
+  depends_on = [azurerm_role_assignment.langsmith, azurerm_role_assignment.pull, azurerm_role_assignment.mongo_secret, azurerm_role_assignment.blob, azuread_app_role_assignment.invoke, azurerm_private_dns_zone_virtual_network_link.dev, azurerm_private_endpoint.service]
   tags       = local.tags
 }
 resource "azurerm_container_app" "api" {
