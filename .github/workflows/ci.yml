@@ -22,3 +22,7 @@ jobs:
         run: terraform test -verbose -no-color
       - name: Verify the release manifest checks
         run: python3 -m unittest discover -s tests -v
+      - name: Check deployment probe syntax
+        run: |
+          bash -n scripts/check-dev.sh
+          python3 -m py_compile scripts/probe_worker.py
