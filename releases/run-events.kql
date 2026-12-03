@@ -1,0 +1,14 @@
+// Set this to the UUID returned by POST /api/v1/runs.
+let reporting_run = "00000000-0000-4000-8000-000000000000";
+union
+    (ContainerAppConsoleLogs_CL
+     | where TimeGenerated > ago(7d)
+     | extend e = parse_json(Log_s)),
+    (Syslog
+     | where TimeGenerated > ago(7d) and Facility == "local5"
+     | extend e = parse_json(extract(@"(\{.*\})", 1, SyslogMessage)))
+| where tostring(e.run_id) == reporting_run
+| where tostring(e.component) in ("api", "worker", "gateway")
+| project TimeGenerated, component=tostring(e.component), event=tostring(e.event),
+          status=tostring(e.status), run_id=tostring(e.run_id), trace_id=tostring(e.trace_id)
+| order by TimeGenerated asc

@@ -1,0 +1,50 @@
+{
+  "images": {
+    "api": {
+      "commit": "dece8a67fd79a644bf64d43db775f1f71e02d213",
+      "image": "ghcr.io/michalboczula/reporting-system-api@sha256:5f6215db1694da641c19e21e10f2b6e0b7619c8265165a665b201d503233d973",
+      "run": 47169483781
+    },
+    "inference": {
+      "commit": "696dc809b77a496c884aec286cdb871fd5fe38a8",
+      "image": "ghcr.io/michalboczula/reporting-system-inference@sha256:3611633936986ba96219aa080976e382aea880fdde9be505901dd1d72a6c1c20",
+      "run": 47123669371
+    },
+    "supervisor": {
+      "commit": "be35e71e28789dc16f1e5cfc4c77b8bcfdf78721",
+      "image": "ghcr.io/michalboczula/reporting-system-supervisor@sha256:8bf5f23594cb2d80ad03626eb6d2db982f68acc19756173839666c39212267f4",
+      "run": 47129649448
+    },
+    "web": {
+      "commit": "03d17fc6570a93b73a923793da6750daa72a6e0c",
+      "image": "ghcr.io/michalboczula/reporting-system-web@sha256:9c4b6d77338e0aa6a59ed0055786381bbb6865a8c67e522b695d18b7f9535919",
+      "run": 47175101535
+    }
+  },
+  "model": {
+    "MODEL_FILE": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+    "MODEL_REPO": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+    "MODEL_REV": "18727206c51467496bfba014368bd0a30e97f411",
+    "MODEL_SHA256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+    "RUNTIME_IMAGE": "ghcr.io/ggml-org/llama.cpp@sha256:df64ba4823d816624f4e14e6e79da6d1f876925905a7a4fb72a1ec868d5b5959"
+  },
+  "schema": 1,
+  "specialists": {
+    "documentalist": {
+      "commit": "11d223f48ed9f0e01111210c3e646790211acbc9",
+      "version": "0.2.0"
+    },
+    "financial-analyst": {
+      "commit": "9673c0b565e194c729c9a93e25699c3ddf0fa1fe",
+      "version": "0.2.0"
+    },
+    "production-analyst": {
+      "commit": "f312d56f7111ad43289061a9ab2a89be4581e00d",
+      "version": "0.2.0"
+    },
+    "sales-analyst": {
+      "commit": "1efebfe117e0242c3224ed9995376561db24f670",
+      "version": "0.2.0"
+    }
+  }
+}

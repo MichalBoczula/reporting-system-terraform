@@ -1,0 +1,24 @@
+services:
+  gateway:
+    image: ${GATEWAY_IMAGE:?render the reviewed manifest}
+    environment:
+      ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:?required}
+      ENTRA_AUDIENCE: ${ENTRA_AUDIENCE:?required}
+    volumes:
+      - ${TLS_DIR:?required}:/tls:ro
+    ports:
+      - "${PRIVATE_BIND_IP:?private NIC address required}:8443:8443"
+    depends_on: [runtime]
+    logging:
+      driver: syslog
+      options:
+        syslog-address: unixgram:///dev/log
+        syslog-facility: local5
+        tag: reporting-gateway
+    restart: unless-stopped
+  runtime:
+    image: ${RUNTIME_IMAGE:?render the reviewed manifest}
+    command: ["-m", "/weights/model.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "4096", "-np", "2", "-t", "4", "--no-repack", "-b", "128", "-ub", "64"]
+    volumes:
+      - ${MODEL_DIR:?required}:/weights:ro
+    restart: unless-stopped

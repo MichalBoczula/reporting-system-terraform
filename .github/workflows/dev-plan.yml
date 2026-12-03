@@ -1,5 +1,11 @@
 name: Azure DEV plan
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      manifest:
+        description: "Reviewed release filename in releases/dev (empty uses the configured DEV inputs)"
+        required: false
+        type: string
 permissions:
   contents: read
   id-token: write
@@ -18,6 +24,7 @@ jobs:
       STATE_ACCOUNT: ${{ vars.TF_STATE_ACCOUNT }}
       STATE_CONTAINER: ${{ vars.TF_STATE_CONTAINER }}
       DEV_INPUTS: ${{ vars.DEV_TFVARS_JSON }}
+      MANIFEST: ${{ inputs.manifest }}
       TF_IN_AUTOMATION: "true"
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +37,13 @@ jobs:
           set -eu
           : "${ARM_CLIENT_ID:?}" "${ARM_TENANT_ID:?}" "${ARM_SUBSCRIPTION_ID:?}" "${STATE_ACCOUNT:?}" "${STATE_CONTAINER:?}" "${DEV_INPUTS:?}"
           jq -e --arg sub "$ARM_SUBSCRIPTION_ID" --arg tenant "$ARM_TENANT_ID" '. + {subscription_id:$sub,tenant_id:$tenant}' <<< "$DEV_INPUTS" > "$RUNNER_TEMP/dev.tfvars.json"
+          if [[ -n "$MANIFEST" ]]; then
+            [[ "$MANIFEST" =~ ^[a-zA-Z0-9_-]+\.json$ ]]
+            git ls-files --error-unmatch "releases/dev/$MANIFEST" >/dev/null
+            python3 scripts/release.py tfvars "releases/dev/$MANIFEST" > "$RUNNER_TEMP/pins.json"
+            jq -s '.[0] * .[1]' "$RUNNER_TEMP/dev.tfvars.json" "$RUNNER_TEMP/pins.json" > "$RUNNER_TEMP/merged.json"
+            mv "$RUNNER_TEMP/merged.json" "$RUNNER_TEMP/dev.tfvars.json"
+          fi
           terraform init -input=false -lockfile=readonly \
             -backend-config="storage_account_name=$STATE_ACCOUNT" \
             -backend-config="container_name=$STATE_CONTAINER" \

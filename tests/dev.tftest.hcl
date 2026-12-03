@@ -26,6 +26,7 @@ run "foundation" {
 run "workload_rollout" {
   command = plan
   variables {
+    enable_langsmith = true
     workload_digests = {
       api        = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
       web        = "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
@@ -34,6 +35,10 @@ run "workload_rollout" {
     reader_group_ids              = ["00000000-0000-4000-8000-000000000003"]
     operator_group_ids            = ["00000000-0000-4000-8000-000000000004"]
     atlas_private_link_service_id = "/subscriptions/00000000-0000-4000-8000-000000000002/resourceGroups/atlas/providers/Microsoft.Network/privateLinkServices/test"
+  }
+  assert {
+    condition     = length(azurerm_role_assignment.langsmith) == 1 && contains([for s in azurerm_container_app_job.supervisor[0].secret : s.name], "langsmith")
+    error_message = "Enabled tracing needs a worker-scoped Key Vault reference."
   }
   assert {
     condition     = azurerm_container_app.web[0].ingress[0].external_enabled && !azurerm_container_app.api[0].ingress[0].external_enabled && azurerm_container_app.api[0].template[0].min_replicas == 1
