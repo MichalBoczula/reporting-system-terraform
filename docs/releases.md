@@ -10,4 +10,4 @@ Download an image-reference artifact from the successful main run. Validate it b
 python3 scripts/validate_image_reference.py web image-reference.json
 ```
 
-Record the four selected digests and their source commits. When the inference model and worker are implemented, include the model revision and pinned specialist versions. Promote reviewed manifests and retain the previous manifest for rollback. DEV provisioning and automated deployment are tracked in RS-11 and RS-12. Baseline Python images presently validate package installation.
+Record the four selected digests and their source commits alongside the model revision and supervisor wheel pins. RS-11 defines the environment and workload identities. RS-12 promotes a reviewed release manifest, installs the gateway and model, and retains the preceding manifest for rollback.

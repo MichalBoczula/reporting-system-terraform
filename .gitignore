@@ -8,3 +8,4 @@ crash*.log
 .terraformrc
 terraform.rc
 .env
+__pycache__/

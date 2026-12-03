@@ -18,5 +18,11 @@ jobs:
       - run: terraform fmt -check -recursive -diff
       - run: terraform init -backend=false -input=false -lockfile=readonly
       - run: terraform validate
+      - name: Review foundation and rollout plans with mock providers
+        run: terraform test -verbose -no-color
       - name: Verify the release manifest checks
         run: python3 -m unittest discover -s tests -v
+      - name: Check deployment probe syntax
+        run: |
+          bash -n scripts/check-dev.sh
+          python3 -m py_compile scripts/probe_worker.py
