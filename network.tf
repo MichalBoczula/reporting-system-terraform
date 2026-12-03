@@ -98,12 +98,11 @@ resource "azurerm_private_dns_zone" "service" {
   tags                = local.tags
 }
 resource "azurerm_private_dns_zone_virtual_network_link" "dev" {
-  for_each              = azurerm_private_dns_zone.service
-  name                  = "reporting-dev"
-  resource_group_name   = azurerm_resource_group.dev.name
-  private_dns_zone_name = each.value.name
-  virtual_network_id    = azurerm_virtual_network.dev.id
-  tags                  = local.tags
+  for_each            = azurerm_private_dns_zone.service
+  name                = "reporting-dev"
+  private_dns_zone_id = each.value.id
+  virtual_network_id  = azurerm_virtual_network.dev.id
+  tags                = local.tags
 }
 resource "azurerm_private_endpoint" "service" {
   for_each            = local.endpoints

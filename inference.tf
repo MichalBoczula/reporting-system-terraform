@@ -12,8 +12,7 @@ resource "azurerm_network_interface" "vm" {
 }
 resource "azurerm_private_dns_a_record" "gateway" {
   name                = "inference"
-  zone_name           = azurerm_private_dns_zone.service["inference"].name
-  resource_group_name = azurerm_resource_group.dev.name
+  private_dns_zone_id = azurerm_private_dns_zone.service["inference"].id
   ttl                 = 60
   records             = [azurerm_network_interface.vm.private_ip_address]
   tags                = local.tags
