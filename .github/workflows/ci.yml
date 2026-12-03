@@ -18,3 +18,5 @@ jobs:
       - run: terraform fmt -check -recursive -diff
       - run: terraform init -backend=false -input=false -lockfile=readonly
       - run: terraform validate
+      - name: Verify the release manifest checks
+        run: python3 -m unittest discover -s tests -v
