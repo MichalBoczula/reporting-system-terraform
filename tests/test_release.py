@@ -60,6 +60,24 @@ class ReleaseTest(unittest.TestCase):
             release.promote(self.manifest, "registrytest")
         self.assertNotIn("import", run.call_args.args[0])
 
+    def test_hr_releases_require_five_pins_and_preserve_legacy(self):
+        manifest = copy.deepcopy(self.manifest)
+        manifest["schema"] = 2
+        with self.assertRaisesRegex(ValueError, "specialist"):
+            release.check(manifest)
+        manifest["specialists"]["hr-analyst"] = {"version": "0.1.0", "commit": "f" * 40}
+        release.check(manifest)
+        with self.assertRaisesRegex(ValueError, "specialist"):
+            release.check({**manifest, "schema": 1})
+
+    def test_snapshot_rejects_mismatched_api_and_worker_specialists(self):
+        def lock(commit):
+            return ('[[package]]\nname = "reporting-system-hr-analyst"\nversion = "0.1.0"\n'
+                    f'source = {{url = "https://github.com/MichalBoczula/reporting-system-hr-analyst/archive/{commit}.zip"}}')
+        with patch.object(release, "source_file", side_effect=["MODEL_REV=abc", lock("a"*40), lock("b"*40)]):
+            with self.assertRaisesRegex(ValueError, "API and supervisor"):
+                release.source_pins(self.manifest["images"], 2)
+
     def test_prior_manifest_renders_its_own_digests(self):
         path = "releases/dev/baseline.json"
         output = subprocess.check_output(
