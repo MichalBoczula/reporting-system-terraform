@@ -4,12 +4,12 @@ RS-12 supplies release tooling and telemetry. RS-12B is the authorized live depl
 
 ## Prepare a candidate
 
-Each manifest in releases/dev selects four immutable GHCR images, their source commits and successful main CI run IDs. It also pins the specialist versions and source commits from the selected supervisor lockfile, and the GGUF file, revision, checksum and llama.cpp image from the selected inference source. baseline.json records the successful builds preceding RS-12. For the first instrumented release, snapshot the successful main builds after the API, supervisor and inference PRs merge. The portal can reuse its recorded build.
+Each manifest in releases/dev selects four immutable GHCR images, their source commits and successful main CI run IDs. It also pins the specialist versions and source commits from the selected supervisor lockfile, and the GGUF file, revision, checksum and llama.cpp image from the selected inference source. baseline.json records the successful builds preceding RS-12. New snapshots use schema 2 and require identical five-specialist package pins in the API and worker, including HR. Select successful main builds of the HR-enabled supervisor and API. Historical schema 1 manifests retain their original four pins and verify against their original images. The portal can reuse its recorded build.
 
 With GitHub CLI authenticated for Actions artifact reads across the four repositories, run the commands below. Each run ID belongs to its named component. The tool checks the repository, workflow, event, branch, conclusion and artifact commit before accepting an image. It reads the lockfile and model settings from those exact commits. Keep each reviewed manifest under a new filename; retain previous files for rollback. Archive the source artifacts with the release evidence before their GitHub retention expires.
 
 ```bash
-candidate=releases/dev/telemetry-v1.json
+candidate=releases/dev/hr-v2.json
 python3 scripts/release.py snapshot --api "$API_RUN" --web "$WEB_RUN" \
   --supervisor "$WORKER_RUN" --inference "$GATEWAY_RUN" > "$candidate.tmp" &&
   mv "$candidate.tmp" "$candidate"

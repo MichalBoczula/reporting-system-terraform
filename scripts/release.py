@@ -11,12 +11,13 @@ from pathlib import Path
 
 from validate_image_reference import COMPONENTS, validate
 
-SPECIALISTS = (
+LEGACY_SPECIALISTS = (
     "sales-analyst",
     "production-analyst",
     "financial-analyst",
     "documentalist",
 )
+SPECIALISTS = (*LEGACY_SPECIALISTS, "hr-analyst")
 
 
 def github(*args):
@@ -37,7 +38,7 @@ def source_file(component, commit, path):
     return base64.b64decode(encoded).decode()
 
 
-def source_pins(images):
+def source_pins(images, schema):
     model = dict(
         line.split("=", 1)
         for line in source_file(
@@ -45,9 +46,14 @@ def source_pins(images):
         ).splitlines()
         if line
     )
-    return model, specialist_pins(
+    specialists = specialist_pins(
         source_file("supervisor", images["supervisor"]["commit"], "uv.lock")
     )
+    if schema == 2:
+        api_pins = specialist_pins(source_file("api", images["api"]["commit"], "uv.lock"))
+        if specialists != api_pins:
+            raise ValueError("API and supervisor specialist pins differ")
+    return model, specialists
 
 
 def specialist_pins(lock):
@@ -107,11 +113,11 @@ def read_artifact(component, run_id):
     return {**ref, "run": run_id}
 
 
-def snapshot(runs):
+def snapshot(runs, schema=2):
     images = {name: read_artifact(name, runs[name]) for name in COMPONENTS}
-    model, specialists = source_pins(images)
+    model, specialists = source_pins(images, schema)
     manifest = {
-        "schema": 1,
+        "schema": schema,
         "images": images,
         "model": model,
         "specialists": specialists,
@@ -123,7 +129,8 @@ def snapshot(runs):
 def check(manifest):
     if (
         set(manifest) != {"schema", "images", "model", "specialists"}
-        or manifest["schema"] != 1
+        or type(manifest["schema"]) is not int
+        or manifest["schema"] not in (1, 2)
     ):
         raise ValueError("Invalid manifest schema")
     images = manifest["images"]
@@ -150,7 +157,8 @@ def check(manifest):
     ):
         raise ValueError("Invalid model or runtime pin")
     pins = manifest["specialists"]
-    if set(pins) != set(SPECIALISTS) or not all(
+    expected = SPECIALISTS if manifest["schema"] == 2 else LEGACY_SPECIALISTS
+    if set(pins) != set(expected) or not all(
         set(p) == {"version", "commit"}
         and re.fullmatch(r"\d+\.\d+\.\d+", p["version"])
         and re.fullmatch(r"[a-f0-9]{40}", p["commit"])
@@ -233,7 +241,7 @@ def main():
     manifest = json.loads(args.manifest.read_text())
     check(manifest)
     if args.action == "verify":
-        rebuilt = snapshot({k: v["run"] for k, v in manifest["images"].items()})
+        rebuilt = snapshot({k: v["run"] for k, v in manifest["images"].items()}, manifest["schema"])
         if manifest != rebuilt:
             raise ValueError(
                 "Manifest differs from the CI artifacts or their pinned source"
